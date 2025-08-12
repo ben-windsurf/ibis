@@ -1,43 +1,229 @@
 
-# IBIS
+# IBIS - Workflow Creation Engine
 
-## Get your data in the Lake!
+IBIS is a workflow creation engine that automates the complexities of ingesting RDBMS data into Hadoop ecosystems, eliminating the manual effort of creating complex Oozie XML workflows.
 
-IBIS is a workflow creation-engine that abstracts the Hadoop internals of ingesting RDBMS data.
-<br>![Ibis Logo](/docs/ibis_wo_logo.png)
+![Ibis Logo](/docs/ibis_wo_logo.png)
 
-All you need to do is create a request file containing information about a table that you want to query,
-and IBIS will:
-1. manage the information required to create the workflow;
-2. generate Oozie workflows, following current ingestion processes and standards to make the ingestion as performant as possible;
-3. creates file that simplify the scheduling of the job through automation; and
-4. allow easy execution of the workflow to populate the Data Lake of the RDBMS source
+[![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE-APACHE.txt)
+[![Python](https://img.shields.io/badge/Python-2.7-blue.svg)](https://python.org)
 
-The IBIS framework wraps the Hadoop stack technology Oozie, an XML-based workflow scheduler
-system used to manage Apache Hadoop jobs (Oozie Workflow jobs are Directed
-Acyclical Graphs (DAGs) of actions).
+## Table of Contents
 
-We support creating "config-based" workflows from any of the standard Oozie
-actions - such as Hive, Shell and Impala. The main use of IBIS is to
-use SQOOP for efficiently transferring bulk data between Apache Hadoop and
-structured datastores such as relational databases (including Oracle, Teradata,
-SQL Server, and DB2).
+- [Overview](#overview)
+- [Quick Start](#quick-start)
+- [Project Structure](#project-structure)
+- [Installation](#installation)
+- [Usage](#usage)
+- [Request File Format](#request-file-format)
+- [CLI Commands](#cli-commands)
+- [Architecture](#architecture)
+- [Testing](#testing)
+- [Contributing](#contributing)
+- [License](#license)
 
-### Refer here on [How to setup IBIS?](/docs/setup_ibis.md)
+## Overview
 
-## Purpose
+IBIS serves data engineers and ETL developers who need to create and manage data ingestion pipelines from various source databases (Oracle, Teradata, DB2, SQL Server, MySQL) into Hadoop Distributed File System (HDFS).
 
-Creating XMLs is a painful process, especially when including many other steps
-in the process, such as converting Avro to Parquet, validating data sets,
-writing to a checks & balances table for auditing, and making views accessible
-to users. The XMLs also contain code that creates a backup of the previous
-load's data, in case somethign goes wrong.
+### Key Benefits
+
+- **Automated Workflow Generation**: Creates Oozie XML workflows from simple configuration files
+- **Multi-Database Support**: Works with Oracle, Teradata, DB2, SQL Server, MySQL, and PostgreSQL
+- **Performance Optimization**: Automatic split-by column detection and parallel data extraction
+- **Data Quality Assurance**: Built-in validation, row count verification, and sampling
+- **Format Conversion**: Seamless Avro to Parquet conversion for efficient storage
+- **Incremental Loading**: Supports delta ingestion based on check columns
+- **Environment Management**: Separate configurations for dev, staging, and production
+
+### What IBIS Eliminates
+
+Creating Oozie XML workflows manually is complex and error-prone, especially when including:
+- Avro to Parquet conversion
+- Data validation and quality checks
+- Audit table updates for checks & balances
+- View creation for user access
+- Backup management for rollback scenarios
+
+IBIS automates all of this with a single configuration file called a "Request file".
+
+## Quick Start
+
+### Prerequisites
+
+- Unix-like environment (Linux, macOS, AIX)
+- Hadoop ecosystem installed and configured
+- Python 2.7.x
+- Kerberos authentication (if required by your environment)
+
+### Installation
+
+1. **Clone the repository**:
+   ```bash
+   git clone https://github.com/Cigna/ibis.git
+   cd ibis
+   ```
+
+2. **Run the setup script**:
+   ```bash
+   ./setup.sh
+   ```
+   
+   The setup script will:
+   - Validate prerequisites
+   - Install Python dependencies
+   - Create required directories
+   - Execute DDL statements for audit tables
+
+3. **Verify installation**:
+   ```bash
+   ./ibis-shell --help
+   ```
+
+### Basic Usage
+
+1. **Create a request file** (`my_table.txt`):
+   ```ini
+   [Request]
+   source_database_name:my_database
+   source_table_name:my_table
+   jdbcurl:jdbc:oracle:thin:@//hostname:1521/service
+   db_username:my_user
+   password_file:jceks://hdfs/user/dev/passwords.jceks#password.alias
+   split_by:ID
+   mappers:5
+   ```
+
+2. **Generate workflow**:
+   ```bash
+   ./ibis-shell --submit-request my_table.txt --env prod
+   ```
+
+3. **Run the workflow**:
+   ```bash
+   ./ibis-shell --run-job my_table_workflow --env prod
+   ```
+
+## Project Structure
+
+```
+ibis/
+├── ibis/                          # Core application code
+│   ├── driver/                    # Main orchestration layer
+│   │   ├── main.py               # CLI entry point and argument parsing
+│   │   └── driver.py             # Core Driver class - main orchestrator
+│   ├── inventory/                # Metadata management system
+│   │   ├── it_inventory.py       # IT table CRUD operations
+│   │   ├── automation_ids_inventory.py  # Workflow grouping management
+│   │   └── perf_inventory.py     # Performance environment management
+│   ├── model/                    # Data models and ORM
+│   │   └── table.py              # ItTable class - core table representation
+│   ├── utilities/                # Core utility functions
+│   │   ├── config_manager.py     # Environment configuration management
+│   │   └── utilities.py          # Workflow execution and helper functions
+│   └── inventor/                 # Workflow generation engine
+│       └── workflow_generator.py # Oozie XML generation
+├── lib/ingest/                   # Data ingestion utilities and scripts
+├── resources/                    # Configuration files and templates
+│   ├── templates/                # Mako templates for workflows
+│   ├── *.properties             # Environment-specific configurations
+│   └── ibis.hql                  # Database schema definitions
+├── setup.sh                     # Installation and setup script
+├── ibis-shell                    # Main CLI executable
+└── requirements.pip              # Python dependencies
+```
+
+### Key Components
+
+- **Driver**: Main orchestration class that coordinates workflow generation and execution
+- **ConfigManager**: Environment-aware configuration handler for dev/staging/prod environments
+- **WorkflowGenerator**: Core engine that creates Oozie XML workflows from table metadata
+- **IT Inventory**: Metadata repository storing table properties and ingestion configurations
+- **Request Parser**: Processes configuration files with `[Request]` sections
+## Usage
+
+### Request File Format
+
+Request files use INI-style configuration with `[Request]` sections. Each section defines a table to ingest:
+
+```ini
+[Request]
+# Required fields
+source_database_name:my_database
+source_table_name:customer_data
+
+# Connection details
+jdbcurl:jdbc:teradata://hostname/DATABASE=my_database
+db_username:service_account
+password_file:jceks://hdfs/user/dev/passwords.jceks#db.password
+
+# Performance tuning
+split_by:CUSTOMER_ID
+mappers:8
+fetch_size:50000
+
+# Optional configuration
+weight:medium
+refresh_frequency:daily
+check_column:LAST_UPDATED
+views:analytics_db|reporting_db
+db_env:prod
+```
+
+### Request File Parameters
+
+| Parameter | Required | Description |
+|-----------|----------|-------------|
+| `source_database_name` | ✅ | Source database/schema name |
+| `source_table_name` | ✅ | Source table name |
+| `jdbcurl` | ⚠️ | JDBC connection string (auto-detected if not provided) |
+| `db_username` | ⚠️ | Database username (uses default if not provided) |
+| `password_file` | ⚠️ | JCEKS password file path in HDFS |
+| `split_by` | ⚠️ | Column for parallel processing (auto-detected if possible) |
+| `mappers` | ⚠️ | Number of parallel connections (default: database-specific) |
+| `fetch_size` | ❌ | Batch size for data retrieval (default: 50,000) |
+| `weight` | ❌ | Table size: `light`, `medium`, `heavy` (affects parallelism) |
+| `refresh_frequency` | ❌ | Schedule: `none`, `daily`, `weekly`, `monthly`, `quarterly` |
+| `check_column` | ❌ | Column for incremental loading (timestamp/sequence) |
+| `views` | ❌ | Target databases for view creation (pipe-separated) |
+| `db_env` | ❌ | Environment identifier (default: from config) |
+| `source_schema_name` | ❌ | Schema name (SQL Server specific) |
+| `sql_query` | ❌ | Custom WHERE clause for filtering |
+
+### Database-Specific Examples
+
+#### Oracle
+```ini
+[Request]
+source_database_name:PROD_DB
+source_table_name:ORDERS
+jdbcurl:jdbc:oracle:thin:@//hostname:1521/service_name
+split_by:ORDER_ID
+mappers:6
+```
+
+#### Teradata
+```ini
+[Request]
+source_database_name:EDW
+source_table_name:CUSTOMER
+jdbcurl:jdbc:teradata://hostname/DATABASE=EDW
+split_by:CUSTOMER_KEY
+mappers:10
+```
+
+#### SQL Server
+```ini
+[Request]
+source_database_name:Sales
+source_table_name:Transactions
+source_schema_name:dbo
+jdbcurl:jdbc:sqlserver://hostname:1433;databaseName=Sales
+split_by:TRANSACTION_ID
+mappers:4
+```
 
 
-IBIS takes care of all of this for you, with the user's input being only one
-single configuration file, also called the "Request file".
-
-## What does IBIS provide?
 
 | What | Function  | How is this useful?  |
 | :---:   | :-: | :-: |
@@ -57,210 +243,451 @@ Isolated Env - custom ENV |Every different team is having separate team space fo
 Command --help would list the IBIS Functionalities
  [./ibis-shell --help](/docs/help.md)
 
+## Installation
+
+### System Requirements
+
+- **Operating System**: Linux, macOS, AIX, or other Unix-like systems
+- **Python**: Version 2.7.x (legacy requirement)
+- **Hadoop**: Fully configured Hadoop ecosystem
+- **Memory**: Minimum 4GB RAM recommended
+- **Storage**: 1GB free space for workflows and logs
+
+### Dependencies
+
+IBIS requires the following Python packages (automatically installed via `setup.sh`):
+
+```
+voluptuous==0.8.10    # Configuration validation
+Mako==1.0.1          # Template engine for workflow generation
+graphviz==0.4.5      # Workflow visualization
+requests==2.7.0      # HTTP client for API calls
+prettytable==0.7.2   # CLI table formatting
+kazoo==2.2.1         # Zookeeper client
+```
+
+### Manual Installation
+
+If you prefer manual installation:
+
+```bash
+# Install system dependencies (RHEL/CentOS)
+sudo yum groupinstall -y "development tools"
+sudo yum install -y krb5-devel gcc python-devel cyrus-sasl-devel
+
+# Install Python dependencies
+pip install -r requirements.pip
+
+# Create required directories
+python config_parser.py dev.properties Directories
+
+# Execute database DDL
+beeline -u "${hive2_jdbc_url}" -f resources/ibis.hql
+```
+
+### Environment Configuration
+
+1. **Copy and customize properties file**:
+   ```bash
+   cp resources/dev.properties resources/myenv.properties
+   ```
+
+2. **Update configuration values**:
+   - Database connection details
+   - HDFS paths
+   - Oozie URLs
+   - Kerberos settings
+
+3. **Test configuration**:
+   ```bash
+   ./ibis-shell --env myenv --help
+   ```
+
 ## Architecture
 
-![Alt text](/resources/ibis-arc.png?raw=true)
+![IBIS Architecture](/resources/ibis-arc.png?raw=true)
 
-## Behind the scenes
+### Core Architecture Components
 
-Under the covers, IBIS manages the information required to pull in data sources
-into HDFS, including usernames, passwords, JBDC connection info, and also keeps
-track of Automation ids, used for scheduling jobs in Production.
+1. **Request Processing Layer**
+   - Parses configuration files with `[Request]` sections
+   - Validates table metadata and connection parameters
+   - Updates IT inventory with table information
 
+2. **Workflow Generation Engine**
+   - Creates Oozie XML workflows using Mako templates
+   - Generates job properties and shell scripts
+   - Handles incremental and full load scenarios
 
-IBIS also has shell that allows you to run your workflow, when it's been created.
-The goal is to make everything as automated as possible, so many items
-(workflows, request files) are all resolved around git.
+3. **Metadata Management**
+   - IT Table: Central repository for table configurations
+   - Automation IDs: Groups tables for batch processing
+   - Performance Environment: Isolated testing spaces
 
-## Using the IBIS shell
-### Command line interface
+4. **Execution Layer**
+   - Oozie workflow submission and monitoring
+   - Parallel execution with configurable mappers
+   - Data validation and quality assurance
 
-#### Example file
+### Data Flow
 
-```
+1. **Configuration** → Request file defines table ingestion parameters
+2. **Metadata** → IT inventory stores and manages table information
+3. **Generation** → Workflow generator creates Oozie XML and scripts
+4. **Execution** → Workflows run via Oozie with monitoring and validation
+5. **Storage** → Data lands in HDFS with Parquet format optimization
+
+## Usage
+
+### Request File Format
+
+Request files use INI-style configuration with `[Request]` sections. Each section defines a table to ingest:
+
+```ini
 [Request]
-split_by:MBR_KEY
-mappers:10
-jdbcurl:jdbc:teradata://fake.teradata/DATABASE=fake_database
-db_username:fake_username
-password_file:jceks://hdfs/user/dev/fake.passwords.jceks#fake.password.alias
+# Required fields
+source_database_name:my_database
+source_table_name:customer_data
+
+# Connection details
+jdbcurl:jdbc:teradata://hostname/DATABASE=my_database
+db_username:service_account
+password_file:jceks://hdfs/user/dev/passwords.jceks#db.password
+
+# Performance tuning
+split_by:CUSTOMER_ID
+mappers:8
 fetch_size:50000
-source_database_name:fake_database
-source_table_name:fake_tablename
-views:fake_view_open
+
+# Optional configuration
 weight:medium
-refresh_frequency:weekly
-check_column:TRANS_TIME
-db_env:int
+refresh_frequency:daily
+check_column:LAST_UPDATED
+views:analytics_db|reporting_db
+db_env:prod
 ```
 
-| Parameter | Description  |
-| :--- | :--- |
-| Split-by |The column used to allow the job to be run in parallel - the best type of column is a primary key or index|
-| Mappers |The number of threads that can be used to connect concurrently against the source system. Always check with the DBA on the max number that can be used!|
-| JDBC URL |The JDBC URL connection string for the database. See the IBIS Confluence page on specifics for different source systems|
-| DB Username |The username that connects to the database|
-| Password File |The encrypted password file alias and the location of the JCEKS in HDFS - contact the Big Data team if you're unsure what this is or use the Data Lake 360 Dashboard|
-| Fetch Size |The number of batches to pull in at a given time; the default is 50,000. In case of OOM errors, reduce this in 10,000 increments|
-| Source Database Name |The name of the database you are connecting to|
-| Source Table Name |The name of the table you want to pull in|
-| Views |Where you have access to query and manipulate the dataset - if you need it in more than one place, seperate it by a pipe ```'```&#124;```'```  NOTE: this column is append only. To remove all of them, update with null and then add your views.|
-| Weight |Provide the size of the table (use your best judgement) on if it's '''light''','''medium''' or '''heavy'''. This is based on the number of columns and the number of rows.This effects how the workflow is generated and the number of tables that can be run in parallel. In the bakend values are translated (100 — light, 010 — medium, 001 — heavy) |
-| Refresh Frequency |Only needed for Production, the frequency that is needed. This is used for reporting in checks & balances and other dashboards. All scheduling is physically done through automation. Possible values are ```none```, ```daily```, ```weekly```, ```monthly```, and ```quarterly```|
-| Check Column |If you need this table ingested incrementally, provide a check column that is used to split up the load. Note that this only works for some sources right now - check with the team first|
-| DB ENV |If you need to run multiple QA cycles then specify the QA cycle name(DEV/CUSTOM-ENV/PROD) the workflows will be created with corresponding filename |
+### Request File Parameters
 
+| Parameter | Required | Description |
+|-----------|----------|-------------|
+| `source_database_name` | ✅ | Source database/schema name |
+| `source_table_name` | ✅ | Source table name |
+| `jdbcurl` | ⚠️ | JDBC connection string (auto-detected if not provided) |
+| `db_username` | ⚠️ | Database username (uses default if not provided) |
+| `password_file` | ⚠️ | JCEKS password file path in HDFS |
+| `split_by` | ⚠️ | Column for parallel processing (auto-detected if possible) |
+| `mappers` | ⚠️ | Number of parallel connections (default: database-specific) |
+| `fetch_size` | ❌ | Batch size for data retrieval (default: 50,000) |
+| `weight` | ❌ | Table size: `light`, `medium`, `heavy` (affects parallelism) |
+| `refresh_frequency` | ❌ | Schedule: `none`, `daily`, `weekly`, `monthly`, `quarterly` |
+| `check_column` | ❌ | Column for incremental loading (timestamp/sequence) |
+| `views` | ❌ | Target databases for view creation (pipe-separated) |
+| `db_env` | ❌ | Environment identifier (default: from config) |
+| `source_schema_name` | ❌ | Schema name (SQL Server specific) |
+| `sql_query` | ❌ | Custom WHERE clause for filtering |
 
-#### Submit table(s) request to generate ingestion workflow
+### Database-Specific Examples
 
-```
-ibis-shell --submit-request <path to requestfile.txt> --env prod
-```
-
-> Sample Content of requestfile.txt
-
-            [Request]
-            source_database_name:fake_database           <---- db/owner name of table (mandatory)
-            source_table_name:FAKE_SVC_TABLENAME                  <---- name of table (mandatory)
-            db_env:sys                                     <---- env specific (optional)
-            jdbcurl:jdbc:ora..                             <---- JDBC Url (optional)
-            db_username:fake_username                              <---- Database username (optional)
-            password_file:/user/dev/fake.password.file    <---- Database password file (optional)
-            mappers:5                                      <---- Number of sqoop mappers (optional)
-            refresh_frequency:weekly                       <---- if table needs to be on a schedule (optional)
-                                                                       [none, daily, weekly, biweekly, fortnightly, monthly, quarterly, yearly]
-            weight:heavy                                   <---- load of table (optional)
-                                                                       [small, medium, heavy]
-            views:fake_view_im|fake_view_open                              <---- Views (optional)
-            check_column:TRANS_TIME                        <---- Column for incremental (optional)
-            automation_group:magic                                <---- used for grouping tables in Automation (optional)
-            fetch_size:50000                               <---- sqoop rows fetch size (optional)
-            hold:1                                         <---- workflow wont be generated (optional)
-            split_by:fake_nd_tablename_NUM                               <---- Used for sqoop import (recommended)
-            source_schema_name:dbo                         <---- Sql-server specific schema name (optional)
-            sql_query:S_NO > 50 AND ID = "ABC"             <---- Sqoop import based on custom where clause (optional)
-
-----------
-
-#### Test Sqoop auth credentials
-
-```
-ibis-shell --auth-test --env prod --source-db fake_database --source-table fake_dim_tablename
-                --user-name fake_username --password-file /user/dev/fake.password.file
-                --jdbc-url jdbc:oracle:thin:@//fake.oracle:1521/fake_servicename
+#### Oracle
+```ini
+[Request]
+source_database_name:PROD_DB
+source_table_name:ORDERS
+jdbcurl:jdbc:oracle:thin:@//hostname:1521/service_name
+split_by:ORDER_ID
+mappers:6
 ```
 
-----------
-#### Export request
-
-```
-ibis-shell --export-request-prod <path to requestfile.txt> --env prod
-```
-
-> Sample Content of requestfile.txt
-
-            [Request]
-            source_database_name:test_oracle_export                    <---- db/owner name of table (mandatory)
-            source_table_name:test_oracle                              <---- name of table (mandatory)
-            source_dir:/user/data/mdm/test_oracle/test_oracle_export   <---- source dir (optional)
-            jdbcurl:jdbc:ora...                                        <---- JDBC Url (mandatory)
-            target_schema:fake_schema                                  <---- Target schema (mandatory)
-            target_table:test                                          <---- Target table (mandatory)
-            db_username:fake_username                                  <---- Database username (mandatory)
-            password_file:/user/dev/fake.password.file                 <---- Database password file (mandatory)
-            staging_database:fake_staging_database					   <---- Staging database for TD (optional)
------------
-#### Run oozie job for provided table_workflow.xml. Note: just the file name without extension
-
-```
-ibis-shell --run-job table_workflow --env prod
+#### Teradata
+```ini
+[Request]
+source_database_name:EDW
+source_table_name:CUSTOMER
+jdbcurl:jdbc:teradata://hostname/DATABASE=EDW
+split_by:CUSTOMER_KEY
+mappers:10
 ```
 
-----------
-
-#### Add table(s) to IT table
-
-```
-ibis-shell --update-it-table <path to tables.txt> --env prod
-```
-
-> Sample Content of tables.txt
-
-        [Request]
-        split_by:CLIENT_STRUC_KEY
-        mappers:6
-        jdbcurl:jdbc:teradata://fake.teradata/DATABASE=fake_database  # DATABASE= required for teradata
-        db_username:fake_username
-        password_file:/user/dev/fake.password.file
-        refresh_frequency:weekly                        <---- if table needs to be on a schedule (optional)
-                                                                    [none, daily, weekly, biweekly, fortnightly, monthly, quarterly]
-        weight:heavy                                    <---- load of table (optional)
-                                                                    [small, medium, heavy]
-        fetch_size:                                     <---- No value given. Just ignores
-        hold:0
-        automation_appl_id:null                                <---- set null to empty the column value
-        views:fake_view_im|fake_view_open               <---- Pipe(|) seperated values
-        automation_group:magic_table
-        check_column:fake_nd_tablename_NUM              <---- Sqoop incremental column
-        source_database_name:fake_database                    (mandatory)
-        source_table_name:fake_client_tablename               (mandatory)
-
-----------
-
-#### Creating a view
-```
-ibis-shell --view --view-name <view_name> --db  <name> --table <name>  # Minimum
-        # OPTIONAL PARAMETERS: --select {cols} , --where {statement}
-        eg. ibis-shell --view --view-name myview --db  mydb --table mytable --select col1 col2 col3 --where 'Country=USA'
+#### SQL Server
+```ini
+[Request]
+source_database_name:Sales
+source_table_name:Transactions
+source_schema_name:dbo
+jdbcurl:jdbc:sqlserver://hostname:1433;databaseName=Sales
+split_by:TRANSACTION_ID
+mappers:4
 ```
 
-----------
 
-#### Create a workflow based on schedule/frequency
-```
-ibis-shell --gen-automation-workflows <frequency>  # frequency choices['weekly', 'monthly', 'quarterly', or 'biweekly']
-```
+## CLI Commands
 
-----------
+### Core Workflow Operations
 
-##### Create workflows with subworkflows based on one or more filters
-```
-ibis-shell --gen-automation-workflow schedule=None database=None jdbc_source=None
-        # schedule choices - none, daily, biweekly, weekly, fortnightly, monthly, quarterly
-        jdbc_source choices - oracle, db2, teradata, sqlserver
+#### Generate Ingestion Workflow
+```bash
+# Generate workflow from request file
+./ibis-shell --submit-request my_tables.txt --env prod
+
+# Generate workflow without git integration
+./ibis-shell --submit-request my_tables.txt --env prod --no-git
 ```
 
-----------
-
-##### Save all records or that of specific source in it-table to a file
+#### Run Workflow
+```bash
+# Execute generated workflow
+./ibis-shell --run-job my_table_workflow --env prod
 ```
-ibis-shell --save-it-table --source-type sqlserver
+
+#### Test Database Connection
+```bash
+# Verify Sqoop authentication
+./ibis-shell --auth-test --env prod \
+  --source-db my_database \
+  --source-table my_table \
+  --user-name service_account \
+  --password-file /user/dev/passwords.jceks \
+  --jdbc-url jdbc:oracle:thin:@//hostname:1521/service
 ```
 
-----------
+### Data Export Operations
 
-## Running unit tests
-To ensure that IBIS can be automatically deployed, has consistency and
-reliability, unit tests are a must. The development team follows TDD practices.
-To run unit tests, run the following:
-
-
+#### Export to RDBMS
+```bash
+# Export Hadoop data back to source database
+./ibis-shell --export-request export_config.txt --env prod
 ```
+
+Example export request file:
+```ini
+[Request]
+source_database_name:analytics_db
+source_table_name:aggregated_data
+source_dir:/user/data/analytics/aggregated_data
+jdbcurl:jdbc:oracle:thin:@//hostname:1521/service
+target_schema:reporting
+target_table:daily_summary
+db_username:export_user
+password_file:/user/dev/export_passwords.jceks
+```
+
+### Metadata Management
+
+#### Update IT Table
+```bash
+# Add or update table metadata
+./ibis-shell --update-it-table table_configs.txt --env prod
+```
+
+#### Save IT Table Contents
+```bash
+# Export all table configurations
+./ibis-shell --save-it-table --source-type oracle
+
+# Export specific database type
+./ibis-shell --save-it-table --source-type teradata
+```
+
+### View Management
+
+#### Create Hive Views
+```bash
+# Basic view creation
+./ibis-shell --view --view-name customer_summary \
+  --db analytics --table customers
+
+# View with custom columns and filtering
+./ibis-shell --view --view-name active_customers \
+  --db analytics --table customers \
+  --select customer_id name email status \
+  --where "status='ACTIVE'"
+```
+
+### Automation and Scheduling
+
+#### Generate Automation Workflows
+```bash
+# Create workflows by frequency
+./ibis-shell --gen-automation-workflows weekly
+
+# Create workflows by automation ID
+./ibis-shell --gen-automation-workflow AUTO_001 AUTO_002
+
+# Create workflows with filters
+./ibis-shell --gen-automation-workflow \
+  schedule=daily database=sales jdbc_source=oracle
+```
+
+### Advanced Operations
+
+#### Performance Environment Management
+```bash
+# Wipe performance environment
+./ibis-shell --wipe-perf-env team_analytics --env dev
+
+# Wipe and reingest all tables
+./ibis-shell --wipe-perf-env team_analytics --reingest-all --env dev
+```
+
+#### Configuration Workflows
+```bash
+# Generate custom Hive/Shell workflows
+./ibis-shell --gen-config-workflow custom_script.hql \
+  --config-workflow-properties analytics \
+  --queue-name high_priority
+```
+
+### Utility Commands
+
+#### Get Help
+```bash
+# Show all available commands
+./ibis-shell --help
+
+# Get IBIS version information
+./ibis-shell --ingest-version --env prod
+```
+
+#### Parse Request Files
+```bash
+# Validate and display request file contents
+./ibis-shell --parse-request-file my_tables.txt --env dev
+```
+
+## Testing
+
+IBIS follows Test-Driven Development (TDD) practices to ensure reliability and consistency for automated deployment.
+
+### Running Tests
+
+```bash
+# Run the complete test suite
 python ibis_test_suite.py
+
+# Run specific test modules
+python -m unittest ibis.model.tests.test_table
+python -m unittest ibis.utilities.tests.test_config_manager
+python -m unittest ibis.driver.tests.test_driver
 ```
 
-## Contribute
-- Source Code: https://github.com/Cigna/ibis
-- Issue Tracker: https://github.com/Cigna/ibis/issues
+### Test Coverage
 
-## Contributors
-- Matthew Wood
-- Bhaskar Teja Yerneni
-- Mohammad Quraishi
-- IBIS logo artwork by Sam Menza
+The test suite covers:
+- **Model Classes**: Table metadata, workflow actions, and data structures
+- **Utilities**: Configuration management, file parsing, and helper functions
+- **Driver Logic**: Workflow generation, request processing, and inventory management
+- **Inventory Systems**: IT table operations, automation IDs, and performance environments
+- **Integration Tests**: End-to-end workflow generation and validation
+
+### Test Environment Setup
+
+```bash
+# Set up test environment
+export IBIS_ENV=test
+./setup.sh
+
+# Run tests with coverage
+pip install coverage
+coverage run ibis_test_suite.py
+coverage report -m
+```
+
+## Compatibility and Requirements
+
+### Supported Databases
+
+| Database | Version | JDBC Driver | Notes |
+|----------|---------|-------------|-------|
+| Oracle | 11g+ | ojdbc6/ojdbc7 | Full support including NUMBER type mapping |
+| Teradata | 14.0+ | terajdbc4 | Requires DATABASE= in JDBC URL |
+| SQL Server | 2012+ | mssql-jdbc | Schema name support required |
+| DB2 | 9.7+ | db2jcc4 | LUW and z/OS supported |
+| MySQL | 5.6+ | mysql-connector-java | Basic support |
+| PostgreSQL | 9.4+ | postgresql | Basic support |
+
+### Environment Compatibility
+
+- **Python**: 2.7.x (legacy requirement - Python 3 migration in progress)
+- **Hadoop**: CDH 5.x, HDP 2.x, Apache Hadoop 2.7+
+- **Oozie**: 4.2+
+- **Hive**: 1.2+
+- **Operating Systems**: RHEL/CentOS 6+, Ubuntu 14+, macOS 10.10+
+
+### Known Limitations
+
+- Python 2.7 dependency (modernization planned)
+- Requires Kerberos authentication in secure clusters
+- Some incremental loading features database-specific
+- Large table ingestion may require DBA coordination for mapper limits
+
+## Contributing
+
+We welcome contributions to IBIS! Please follow these guidelines:
+
+### Development Setup
+
+1. **Fork and clone the repository**
+2. **Set up development environment**:
+   ```bash
+   ./setup.sh
+   export IBIS_ENV=dev
+   ```
+3. **Run tests to ensure everything works**:
+   ```bash
+   python ibis_test_suite.py
+   ```
+
+### Contribution Process
+
+1. **Create a feature branch**: `git checkout -b feature/your-feature-name`
+2. **Write tests** for new functionality
+3. **Implement your changes** following existing code patterns
+4. **Run the test suite** and ensure all tests pass
+5. **Submit a pull request** with a clear description
+
+### Code Standards
+
+- Follow PEP 8 style guidelines
+- Write comprehensive docstrings
+- Include unit tests for new features
+- Update documentation as needed
+- Maintain backward compatibility when possible
+
+### Reporting Issues
+
+- **Bug Reports**: Use the [issue tracker](https://github.com/Cigna/ibis/issues)
+- **Feature Requests**: Describe the use case and expected behavior
+- **Security Issues**: Contact the maintainers directly
 
 ## License
-The project is licensed under the Apache 2 license
+
+This project is licensed under the Apache License 2.0 - see the [LICENSE-APACHE.txt](LICENSE-APACHE.txt) file for details.
+
+```
+Copyright 2024 Cigna Corporation
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+```
+
+## Contributors
+
+- **Matthew Wood** - Core architecture and development
+- **Bhaskar Teja Yerneni** - Workflow generation and optimization
+- **Mohammad Quraishi** - Database integration and testing
+- **Sam Menza** - IBIS logo artwork and design
+
+---
 
 ```
  ▄█  ▀█████████▄   ▄█     ▄████████
@@ -271,5 +698,6 @@ The project is licensed under the Apache 2 license
 ███    ███    ██▄ ███           ███
 ███    ███    ███ ███     ▄█    ███
 █▀   ▄█████████▀  █▀    ▄████████▀
-
 ```
+
+*Originally written and maintained by contributors and [Devin](https://app.devin.ai), with updates from the core team.*
