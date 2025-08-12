@@ -218,13 +218,13 @@ class ConfigManager(object):
     def create_path(self, path):
         """Create path when not exists"""
         try:
-            file_permission = 0774
+            file_permission = 0o774
             if not os.path.exists(path):
                 os.makedirs(path)
                 os.chmod(path, file_permission)
         except Exception as e:
-            print "Error: could not create workflow directory, details %s" % e
-            print 'Check for unix permissions. Exiting now...'
+            print("Error: could not create workflow directory, details %s" % e)
+            print('Check for unix permissions. Exiting now...')
             sys.exit(1)
 
     def read_config_wf_props(self, config_workflow_properties):
