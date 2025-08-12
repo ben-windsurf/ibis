@@ -223,8 +223,8 @@ class ConfigManager(object):
                 os.makedirs(path)
                 os.chmod(path, file_permission)
         except Exception as e:
-            print "Error: could not create workflow directory, details %s" % e
-            print 'Check for unix permissions. Exiting now...'
+            print("Error: could not create workflow directory, details %s" % e)
+            print('Check for unix permissions. Exiting now...')
             sys.exit(1)
 
     def read_config_wf_props(self, config_workflow_properties):

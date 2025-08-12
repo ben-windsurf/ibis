@@ -1001,7 +1001,7 @@ class Driver(object):
     def auth_test(self, jdbc_url, source_db, source_table, user_name,
                   password_file):
         """Test sqoop auth"""
-        print jdbc_url, source_db, source_table, user_name, password_file
+        print(jdbc_url, source_db, source_table, user_name, password_file)
         auth_obj = AuthTest(self.cfg_mgr, source_db, source_table, jdbc_url)
         status = auth_obj.verify(user_name, password_file)
         if not status:
