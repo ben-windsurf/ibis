@@ -107,7 +107,7 @@ class LogHandler(object):
                 "log_time='{0}'")
         msg += '\n' + '#' * 100
         msg = msg.format(_time)
-        print msg
+        print(msg)
         logging.info('Inserted logs to Hive')
 
     def prepares_data(self, format_data):
@@ -257,7 +257,6 @@ class SourceTable(object):
         ddl_list = []
         ddl_query = self.build_ddl_query()
         output = ImpalaConnect.run_query(self.host_name, self.table, ddl_query)
-        # print 'output', output
         ddl_list = self.set_column_props(output)
         # sort the list of ddl objects as source and target ddl output
         # are not ordered
@@ -358,7 +357,6 @@ class TargetTable(SqoopUtils):
         """Fetch source db ddl."""
         ddl_query = self.build_ddl_query()
         returncode, output, err = self.eval(ddl_query)
-        # print 'source output', output
         if returncode == 0:
             column_labels, row_data = self.fetch_rows_sqoop(
                 output, filter_columns=filter_columns)
@@ -415,7 +413,6 @@ class TargetTable(SqoopUtils):
     def get_ddl_column(self, filter_columns=None):
         ddl_query = self.build_row_column_query()
         returncode, output, err = self.eval(ddl_query)
-        # print 'source output', output
         if returncode == 0:
             column_labels, row_data = self.fetch_rows_sqoop(
                 output, filter_columns=filter_columns)
@@ -1170,7 +1167,7 @@ def main():
 
 if __name__ == '__main__':
     if len(sys.argv) != 14:
-        print "ERROR----> command line args are not proper"
-        print sys.argv
+        print("ERROR----> command line args are not proper")
+        print(sys.argv)
         sys.exit(1)
     main()
