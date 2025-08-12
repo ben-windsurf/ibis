@@ -25,6 +25,8 @@ SQL Server, and DB2).
 
 ### Refer here on [How to setup IBIS?](/docs/setup_ibis.md)
 
+**Requirements:** Python 3.6+ is required for IBIS installation and operation.
+
 ## Purpose
 
 Creating XMLs is a painful process, especially when including many other steps
@@ -248,6 +250,8 @@ To run unit tests, run the following:
 ```
 python ibis_test_suite.py
 ```
+
+**Note:** Requires Python 3.6+ environment.
 
 ## Contribute
 - Source Code: https://github.com/Cigna/ibis
