@@ -108,7 +108,7 @@ class LogHandler(object):
                 "select status, * from ibis.qa_resultsv1 where log_time='{0}'")
         msg += '\n' + '#' * 100
         msg = msg.format(_time)
-        print msg
+        print(msg)
         logging.info('Inserted logs to Hive')
 
     def prepares_data(self, format_data):
@@ -256,7 +256,6 @@ class SourceTable(SqoopUtils):
         ddl_list = []
         ddl_query = self.build_ddl_query()
         returncode, output, err = self.eval(ddl_query)
-        # print 'source output', output
         if returncode == 0:
             _, row_data = self.fetch_rows_sqoop(output,
                                                 filter_columns=filter_columns)
@@ -277,7 +276,6 @@ class SourceTable(SqoopUtils):
         rand_rows = []
         rand_rows_query = self.build_rand_rows_query(src_ddls)
         returncode, output, err = self.eval(rand_rows_query)
-        # print 'src rand rows', output
         if returncode == 0:
             _, rand_rows = self.fetch_rows_sqoop(output, strip_col_val=True,
                                                  filter_columns=filter_columns)
@@ -1185,9 +1183,9 @@ class TableValidation(object):
         for index, src_col_data, target_col_data in \
                 izip(range(total_rows_cnt), src_rows, target_rows):
             column_match_list = []
-            print '=========================='
-            print src_col_data
-            print target_col_data
+            print('==========================')
+            print(src_col_data)
+            print(target_col_data)
             logger.info('--' * 20)
 
             for src_val, target_val, src_ddl, target_ddl \
@@ -1381,7 +1379,7 @@ class TableValidation(object):
                 hive_schema(data_input)
                 count += 1
             except voluptuous.Invalid as err:
-                print err
+                print(err)
                 logger.error(traceback.format_exc())
 
         if total_count == count:
@@ -1531,8 +1529,8 @@ def main():
             try:
                 bool_status = True  # val_obj.start_data_sampling()
             except Exception as ex:
-                print 'Data sampling failed'
-                print traceback.format_exc()
+                print('Data sampling failed')
+                print(traceback.format_exc())
                 bool_status = True
         elif args['ingestion_type'] == 'standalone_qa_sampling':
             target_table = 'parquet_stage.{database}_{table_name}'
@@ -1542,8 +1540,8 @@ def main():
             try:
                 bool_status = val_obj.start_data_sampling()
             except Exception as ex:
-                print 'Data sampling failed'
-                print traceback.format_exc()
+                print('Data sampling failed')
+                print(traceback.format_exc())
                 bool_status = True
         elif args['ingestion_type'] == 'incremental':
             incr_target_table = 'parquet_stage.{database}_{table_name}'
@@ -1581,7 +1579,7 @@ def main():
 
 if __name__ == '__main__':
     if len(sys.argv) != 14:
-        print "ERROR----> command line args are not proper"
-        print sys.argv
+        print("ERROR----> command line args are not proper")
+        print(sys.argv)
         sys.exit(1)
     main()

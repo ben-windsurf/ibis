@@ -576,7 +576,7 @@ class DB2Table(SourceTable):
             if colnames and any(colnames):
                 for name in int_columns[0]:
                     for item in colnames:
-                        print "name ", name
+                        print("name ", name)
                         if name in item:
                             unique_key = name
                             break
