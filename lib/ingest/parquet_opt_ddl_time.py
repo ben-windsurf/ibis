@@ -790,7 +790,7 @@ class ConnectionManager(object):
                                 table_name=view_full_name.split(".")[1]))
 
                         if is_table_available is None or \
-                                is_table_available is '':
+                                is_table_available == '':
                             raise ValueError("Table not found")
                     except:
                         raise ValueError("Database/Table not found")
