@@ -86,7 +86,7 @@ do_qa() {
     echo -e " hdfs_export_path ${hdfs_export_path}"
     echo "DDL check start"
     echo -e " python pre_quality_assurance_export.py ${source_database_name} ${source_table_name} ${database} ${target_table} SQOOPJARS ${jdbc_url} ${connection_factories} ${user_name} ${jceks} ${password_alias} ${target_schema} false ${QA_EXP_RESULTS_DIR}"
-    python pre_quality_assurance_export.py "${source_database_name}" "${source_table_name}" "${database}" "${target_table}" "${SQOOPJARS}" "${jdbc_url}" "${connection_factories}" "${user_name}" "${jceks}" "${password_alias}" "${target_schema}" "false" "${QA_EXP_RESULTS_DIR}"
+    python3 pre_quality_assurance_export.py "${source_database_name}" "${source_table_name}" "${database}" "${target_table}" "${SQOOPJARS}" "${jdbc_url}" "${connection_factories}" "${user_name}" "${jceks}" "${password_alias}" "${target_schema}" "false" "${QA_EXP_RESULTS_DIR}"
     let EXIT_STATUS_PY_QA=$?
 
     echo -e "Exit status: ${EXIT_STATUS_PY_QA}"

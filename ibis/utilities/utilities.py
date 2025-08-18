@@ -390,7 +390,7 @@ class Utilities(object):
         """For-loop when we need current and next element in iterable"""
         first, second = itertools.tee(iterable)
         next(second, None)
-        return itertools.izip(first, second)
+        return zip(first, second)
 
     def run_subprocess(self, command_list):
         """Launch subprocess get return code

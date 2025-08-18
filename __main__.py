@@ -1,4 +1,4 @@
-#!/usr/bin/python
+#!/usr/bin/env python3
 # this file is needed for running the egg via python
 from ibis.driver.main import main
 

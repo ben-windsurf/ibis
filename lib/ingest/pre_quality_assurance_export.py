@@ -14,7 +14,7 @@ import logging
 import datetime
 import json
 from abc import ABCMeta, abstractmethod
-from itertools import izip
+from itertools import filterfalse
 
 import sql_queries
 from sqoop_utils import SqoopUtils
@@ -89,7 +89,7 @@ class LogHandler(object):
             'log_time': _time,
             'status': self.qa_status_log
         }
-        with open(LOG_FILE, 'wb') as file_h:
+        with open(LOG_FILE, 'w') as file_h:
             file_h.write(log_txt)
 
         # File-based insert operation
@@ -107,7 +107,7 @@ class LogHandler(object):
                 "log_time='{0}'")
         msg += '\n' + '#' * 100
         msg = msg.format(_time)
-        print msg
+        print(msg)
         logging.info('Inserted logs to Hive')
 
     def prepares_data(self, format_data):
@@ -1170,7 +1170,7 @@ def main():
 
 if __name__ == '__main__':
     if len(sys.argv) != 14:
-        print "ERROR----> command line args are not proper"
-        print sys.argv
+        print("ERROR----> command line args are not proper")
+        print(sys.argv)
         sys.exit(1)
     main()

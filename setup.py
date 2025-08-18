@@ -2,7 +2,6 @@
 import os
 from setuptools import setup, find_packages
 from setuptools.command.install import install
-from pip.req import parse_requirements
 
 
 def read(fname):
@@ -29,6 +28,19 @@ setup(
     name=ibis_app_name,
     version=ibis_version,
     packages=find_packages(),
+    python_requires='>=3.6',
+    classifiers=[
+        'Development Status :: 4 - Beta',
+        'Intended Audience :: Developers',
+        'Programming Language :: Python :: 3',
+        'Programming Language :: Python :: 3.6',
+        'Programming Language :: Python :: 3.7',
+        'Programming Language :: Python :: 3.8',
+        'Programming Language :: Python :: 3.9',
+        'Programming Language :: Python :: 3.10',
+        'Programming Language :: Python :: 3.11',
+        'Programming Language :: Python :: 3.12',
+    ],
 
     package_data={
         # If any package contains *.txt or *.rst files, include them:
