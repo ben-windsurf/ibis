@@ -406,7 +406,7 @@ def main():
 
 if __name__ == '__main__':
     if len(sys.argv) != 17:
-        print "ERROR----> command line args are not proper"
-        print len(sys.argv), sys.argv
+        print("ERROR----> command line args are not proper")
+        print(len(sys.argv), sys.argv)
         sys.exit(1)
     main()

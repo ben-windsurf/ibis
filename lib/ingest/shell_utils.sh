@@ -42,7 +42,7 @@ cache_table_props() {
     # we cache the current table entry from it-table to HDFS and retrieve it in
     # further actions of the workflow
     hadoop fs -mkdir -p /user/data/${target_dir}/it_table/
-    python import_prep.py "${source_database_name}" "${source_table_name}" "${db_env}" "${it_table}" "${it_table_host}"
+    python3 import_prep.py "${source_database_name}" "${source_table_name}" "${db_env}" "${it_table}" "${it_table_host}"
     let EXIT_STATUS_PY=$?
 
     if [ "$EXIT_STATUS_PY" -gt 0 ]
@@ -112,7 +112,7 @@ change_repull_status_to_inprogress() {
     hadoop fs -put -f ${filename} ${CHK_BAL_DIR}/domain=${domain}/table=${source_database_name}_${source_table_name}/
 
     # Make sure to execute INVALIDATE METADATA to reflect the underlying data changes in Impala queries.
-    python impala_utils.py "ibis.checks_balances" "SELECT 1=1" "select" "impala"
+    python3 impala_utils.py "ibis.checks_balances" "SELECT 1=1" "select" "impala"
 
     let EXIT_STATUS_PY=$?
     if [ "$EXIT_STATUS_PY" -gt 0 ]
@@ -149,7 +149,7 @@ move_row_to_audit() {
 }
 
 remove_locks() {
-    python zookeeper_remove_locks.py views_info.txt ${zookeeper_hosts}
+    python3 zookeeper_remove_locks.py views_info.txt ${zookeeper_hosts}
 
     let EXIT_STATUS_PY=$?
 

@@ -30,16 +30,17 @@ echo "Welcome to...
 Version ${IBIS_VERSION}
 "
 
-IBIS_EGG_NAME="${IBIS_APP_NAME}-${IBIS_VERSION}-py2.7.egg"
+PYTHON_VERSION=$(python3 -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")')
+IBIS_EGG_NAME="${IBIS_APP_NAME}-${IBIS_VERSION}-py${PYTHON_VERSION}.egg"
 
 if [ "$1" = "--run-int-tests" ]; then
     source ${REPO_HOME}/ibis_venv/bin/activate
-    python ${REPO_HOME}/"${IBIS_EGG_NAME}" "$@"
+    python3 ${REPO_HOME}/"${IBIS_EGG_NAME}" "$@"
     let IBIS_EXIT_STATUS=$?
 else
     source "${REPO_HOME}"/ibis_venv/bin/activate && "${REPO_HOME}"/"${IBIS_EGG_NAME}" "$@"
     let IBIS_EXIT_STATUS=$?
-    python --version
+    python3 --version
 fi
 
 if [ "${IBIS_EXIT_STATUS}" -gt 0 ]; then

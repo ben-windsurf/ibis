@@ -2,7 +2,6 @@
 
 import sys
 import socket
-from itertools import izip
 from impala_utils import ImpalaConnect
 
 
@@ -30,8 +29,8 @@ class CacheTable(object):
             row = ImpalaConnect.run_query(self.it_table_host, self.it_table,
                                           query, op='select')
         except socket.error as err:
-            print "Socket error({0}): {1}".format(err.errno, err.strerror)
-            print 'Trying again...'
+            print("Socket error({0}): {1}".format(err.errno, err.strerror))
+            print('Trying again...')
             row = ImpalaConnect.run_query(self.it_table_host, self.it_table,
                                           query, op='select')
 
@@ -66,7 +65,7 @@ class CacheTable(object):
             line = env_template.format('PERF_ENV', perf_env)
             fileh.write(line)
 
-            for schema, column_value in izip(schema_record, table_props):
+            for schema, column_value in zip(schema_record, table_props):
                 column_name = schema[0]
                 line = env_template.format(column_name, column_value)
                 fileh.write(line)
@@ -74,7 +73,7 @@ class CacheTable(object):
 
 if __name__ == '__main__':
     if len(sys.argv) != 6:
-        print "ERROR----> command line args are not proper"
+        print("ERROR----> command line args are not proper")
         sys.exit(1)
 
     params = {

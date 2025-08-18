@@ -18,7 +18,7 @@ import decimal
 import math
 import json
 from abc import ABCMeta, abstractmethod
-from itertools import izip, ifilter
+from itertools import filterfalse
 import voluptuous
 import sql_queries
 from sqoop_utils import SqoopUtils
@@ -108,7 +108,7 @@ class LogHandler(object):
                 "select status, * from ibis.qa_resultsv1 where log_time='{0}'")
         msg += '\n' + '#' * 100
         msg = msg.format(_time)
-        print msg
+        print(msg)
         logging.info('Inserted logs to Hive')
 
     def prepares_data(self, format_data):
@@ -446,7 +446,7 @@ class TargetTable(object):
                                                     DATE_TYPES)
         where_columns = []
 
-        for col_name, col_value, s_ddl, t_ddl in izip(target_columns, src_row,
+        for col_name, col_value, s_ddl, t_ddl in zip(target_columns, src_row,
                                                       src_ddls, target_ddls):
             if col_name in src_date_columns:
                 # date columns are the tricky ones that wont match.
@@ -1183,11 +1183,11 @@ class TableValidation(object):
         row_match_cnt = 0
 
         for index, src_col_data, target_col_data in \
-                izip(range(total_rows_cnt), src_rows, target_rows):
+                zip(range(total_rows_cnt), src_rows, target_rows):
             column_match_list = []
-            print '=========================='
-            print src_col_data
-            print target_col_data
+            print('==========================')
+            print(src_col_data)
+            print(target_col_data)
             logger.info('--' * 20)
 
             for src_val, target_val, src_ddl, target_ddl \
@@ -1238,7 +1238,7 @@ class TableValidation(object):
                                                 src_ddl, target_ddl))
                     column_match_list.append(False)
 
-            column_match_count = len(list(ifilter(lambda x: x,
+            column_match_count = len(list(filter(lambda x: x,
                                                   column_match_list)))
             column_count = len(target_ddls)
 
@@ -1381,7 +1381,7 @@ class TableValidation(object):
                 hive_schema(data_input)
                 count += 1
             except voluptuous.Invalid as err:
-                print err
+                print(err)
                 logger.error(traceback.format_exc())
 
         if total_count == count:
@@ -1531,8 +1531,8 @@ def main():
             try:
                 bool_status = True  # val_obj.start_data_sampling()
             except Exception as ex:
-                print 'Data sampling failed'
-                print traceback.format_exc()
+                print('Data sampling failed')
+                print(traceback.format_exc())
                 bool_status = True
         elif args['ingestion_type'] == 'standalone_qa_sampling':
             target_table = 'parquet_stage.{database}_{table_name}'
@@ -1542,8 +1542,8 @@ def main():
             try:
                 bool_status = val_obj.start_data_sampling()
             except Exception as ex:
-                print 'Data sampling failed'
-                print traceback.format_exc()
+                print('Data sampling failed')
+                print(traceback.format_exc())
                 bool_status = True
         elif args['ingestion_type'] == 'incremental':
             incr_target_table = 'parquet_stage.{database}_{table_name}'
@@ -1581,7 +1581,7 @@ def main():
 
 if __name__ == '__main__':
     if len(sys.argv) != 14:
-        print "ERROR----> command line args are not proper"
-        print sys.argv
+        print("ERROR----> command line args are not proper")
+        print(sys.argv)
         sys.exit(1)
     main()
